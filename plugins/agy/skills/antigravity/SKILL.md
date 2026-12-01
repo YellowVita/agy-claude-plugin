@@ -8,6 +8,8 @@ allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/agy-task.mjs" *)
 
 `agy` is Google's Antigravity CLI. This skill runs it headlessly through one wrapper script. Treat agy as a capable colleague who has not seen this conversation: hand it a self-contained job and verify what comes back.
 
+This describes agy 1.5.21 or newer, the recommended version; `--check` shows the installed one.
+
 ## Calling the wrapper
 
 ```bash
@@ -33,10 +35,10 @@ For anything longer than a few lines, write the prompt to a file in the scratchp
 
 | Option | Use |
 | --- | --- |
-| `--mode read` (default) | Asks for read-only behaviour: agy's default Agent Mode (Auto on agy 1.5.7+), a read-only guard added to your prompt, and the sandbox. Use for investigation, review, and second opinions. NOT guaranteed, see "Read mode is a request" below. |
+| `--mode read` (default) | Asks for read-only behaviour: agy's default Agent Mode (Auto), a read-only guard added to your prompt, and the sandbox. Use for investigation, review, and second opinions. NOT guaranteed, see "Read mode is a request" below. |
 | `--mode write` | agy may edit files (accept-edits). |
 | `--mode auto` | agy works autonomously with a reviewer agent for sandbox escapes. Linux, macOS, and Windows 11 24H2+. |
-| `--no-sandbox` | Disable agy's sandbox. The sandbox is on by default; since agy 1.5.10 it hides `~/.config` (XDG_CONFIG_HOME; common developer tools' settings such as Git, Go, npm, and Python stay readable) and `~/.git-credentials` from commands. |
+| `--no-sandbox` | Disable agy's sandbox. The sandbox is on by default. |
 | `--conversation <id>` | Continue an earlier agy conversation. |
 | `--model <m>`, `--effort low\|medium\|high\|xhigh\|max`, `--agent <name>` | Pick model, reasoning effort (agy validates; availability depends on the model), or agent. Omit unless the user asked. |
 | `--add-dir <path>` | Give agy access to an extra directory (repeatable). |
@@ -51,15 +53,15 @@ Relative `--add-dir`, `--json-schema`, and `--prompt-file` paths resolve against
 
 - Use `--mode write` or `--mode auto` ONLY when the user explicitly asked for agy to make changes. Never escalate on your own.
 - Use `--no-sandbox` only when the task truly needs network access or installs, and the user is fine with that.
-- A sandboxed command that fails because it cannot read its config (for example `gh` without `~/.config/gh`) is the sandbox, not a broken tool. Report it and suggest the user allow that path in agy's sandbox rules. A config read alone is not a reason for `--no-sandbox`.
+- The sandbox hides most of `~/.config` and `~/.git-credentials`. A sandboxed command that fails because it cannot read its config (for example `gh` without `~/.config/gh`) is the sandbox, not a broken tool. Report it and suggest the user allow that path in agy's sandbox rules. A config read alone is not a reason for `--no-sandbox`.
 - If the footer shows `denied actions`, agy was blocked by permissions. Report what it tried to do. Do not silently rerun with a broader mode; ask the user first.
 
 ### Read mode is a request, not a guarantee
 
 agy's own settings (`toolPermission` and `agentMode` in `~/.gemini/antigravity-cli/settings.json`) decide what is actually allowed. Read mode does not pick an Agent Mode: it uses agy's default, prepends a "do not create, modify, or delete files" instruction, and keeps the sandbox on.
 
-- Since agy 1.5.7 the default Agent Mode is **Auto**, for headless runs too (Default where Auto is unavailable). Auto needs agy's terminal sandbox, so where the sandbox cannot run (for example Linux with AppArmor restricting unprivileged user namespaces) read mode does not run in Auto. With `--mode auto`, agy then falls back with a warning that the wrapper shows on stderr; since agy 1.5.19 it gives the reason. Auto approves file edits inside the workspace and runs commands in the sandbox, with a reviewer agent for commands that would leave it. So read mode can run commands to investigate, but nothing stops an edit inside the workspace except the prompt instruction.
-- Auto also reaches beyond the workspace. Since agy 1.5.14 it reads files outside the workspace without asking, so a read-mode run can see files you did not point it at. Keep passing `--add-dir` for files agy must read. Since agy 1.5.16 it also creates or edits files outside the workspace without asking when they are inside a version-controlled repository (Git, Jujutsu, Mercurial), or, anywhere, when the change only adds content (a new file, appending, inserting). Overwriting lines outside a repository, hidden paths, `.git` and hook metadata, protected config files such as `mcp_config.json`, and system and startup folders still ask, and the user's `ask`/`deny` rules and organization policies still apply.
+- agy's default Agent Mode is **Auto**, for headless runs too (Default where agy's sandbox cannot run). Auto approves file edits inside the workspace and runs commands in the sandbox, with a reviewer agent for commands that would leave it. So read mode can run commands to investigate, but nothing stops an edit inside the workspace except the prompt instruction.
+- Auto also reaches beyond the workspace: it reads files outside it without asking, so a read-mode run can see files you did not point it at (keep passing `--add-dir` for files agy must read). It can also edit files in other version-controlled repositories and create or append to files anywhere.
 - Only `toolPermission: strict` makes agy ask before every edit, even under Auto; headless runs then deny edits, and most commands, as `denied actions`. With the user's `agentMode` set to Default (`""`), `request-review` also blocks edits. With `always-proceed`, nothing does.
 - Check the footer's `permission=` value; `--check` prints `toolPermission` and the effective `agentMode`.
 - If agy needed a permission headless mode cannot grant, it stops: the response may be empty and the footer lists `denied actions`. Report that instead of treating the run as an answer.
@@ -73,7 +75,7 @@ The wrapper prints nothing until agy finishes, and Bash kills foreground command
 - Default to `run_in_background: true` for anything non-trivial. You are notified when it finishes; read the output then. Give each job a distinct `description`. Do not poll or sleep.
 - For a short foreground run, pass Bash `timeout: 600000` and wrapper `--timeout 9m`, so the wrapper returns `PARTIAL` instead of being killed with no output.
 - Cancel a background job with TaskStop; the wrapper then terminates agy's whole process tree.
-- agy may take longer than the work suggests: since agy 1.5.10 it waits and retries rate limits of up to 4 minutes, waits up to 10 minutes on a silent high-effort response before treating it as stalled and retrying, and it can fan work out to subagents. So a foreground `--timeout 9m` run can end `PARTIAL`; for anything beyond a quick question, prefer `run_in_background` with no `--timeout` or a generous one.
+- agy may take many minutes: it waits out rate limits and slow responses, and can fan work out to subagents. A foreground `--timeout 9m` run can end `PARTIAL`, so for anything beyond a quick question prefer `run_in_background` with no `--timeout` or a generous one.
 
 ## Reading the result
 
@@ -90,17 +92,17 @@ Exit codes:
 | Code | Meaning | What to do |
 | --- | --- | --- |
 | 0 | OK | Use the answer. |
-| 4 | Partial: `--timeout` was given and expired (agy's `finished_reason: print_timeout`; agy 1.5 exits 3 for this, the wrapper still reports 4) | The answer is incomplete. Say so; retry with a larger `--timeout`, a narrower prompt, or `--conversation <id>` to continue. |
-| 3 | agy runtime error: quota, model failure, any non-SUCCESS status (e.g. cancelled, `finished_reason: interrupted` or `error`), or `--json-schema` requested but no structured output | Report the error line. Retryable errors may be retried once; quota errors should not (since agy 1.5.10, spend-cap, prepaid-balance and weekly quota errors end the turn at once, while rate limits are already retried inside agy). |
+| 4 | Partial: `--timeout` was given and expired | The answer is incomplete. Say so; retry with a larger `--timeout`, a narrower prompt, or `--conversation <id>` to continue. |
+| 3 | agy runtime error: quota, model failure, any non-SUCCESS status (e.g. cancelled, `finished_reason: interrupted` or `error`), or `--json-schema` requested but no structured output | Report the error line. Retryable errors may be retried once; quota errors should not (agy already retries rate limits). |
 | 2 | Usage error (wrapper, or passed through from agy) | Fix the command line. |
-| 1 | agy rejected its arguments, including an unknown `--conversation` id (`conversation "<id>" not found`, agy 1.5.20+; the footer then has no `continue with` line) | Read the message and fix the options. For an unknown conversation, rerun as a new conversation with a self-contained prompt. |
+| 1 | agy rejected its arguments, including an unknown `--conversation` id (`conversation "<id>" not found`) | Read the message and fix the options. For an unknown conversation, rerun as a new conversation with a self-contained prompt. |
 | 126 | agy could not be started | On Windows `.cmd`/`.bat` shims are unsupported; point `AGY_BIN` at `agy.exe`. |
 | 127 | agy not found | Run `--check`; suggest the user install and sign in to agy (run `agy` once in an interactive terminal). |
 | 129/130/143 | Wrapper was stopped by a signal (e.g. TaskStop) | Nothing to retry unless the user wants it. |
 
 `--check` exits 0 when ready and 1 otherwise, including agy missing or older than 1.4.0.
 
-For follow-up questions about the same work, pass `--conversation <id>` from the footer so agy keeps its context. Before agy 1.5.20 an unknown id silently started a new conversation (exit 0), so on older agy a follow-up may have lost its context without any error.
+For follow-up questions about the same work, pass `--conversation <id>` from the footer so agy keeps its context.
 
 ## Verify before presenting
 

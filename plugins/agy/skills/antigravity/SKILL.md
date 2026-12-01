@@ -8,7 +8,7 @@ allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/agy-task.mjs" *)
 
 `agy` is Google's Antigravity CLI. This skill runs it headlessly through one wrapper script. Treat agy as a capable colleague who has not seen this conversation: hand it a self-contained job and verify what comes back.
 
-This describes agy 1.5.21 or newer, the recommended version; `--check` shows the installed one.
+This describes agy 1.5.21 or newer, the recommended version; `--check` shows the installed one. If it shows an older agy, tell the user some behavior here may differ and suggest updating with `agy update`.
 
 ## Calling the wrapper
 
@@ -60,8 +60,8 @@ Relative `--add-dir`, `--json-schema`, and `--prompt-file` paths resolve against
 
 agy's own settings (`toolPermission` and `agentMode` in `~/.gemini/antigravity-cli/settings.json`) decide what is actually allowed. Read mode does not pick an Agent Mode: it uses agy's default, prepends a "do not create, modify, or delete files" instruction, and keeps the sandbox on.
 
-- agy's default Agent Mode is **Auto**, for headless runs too (Default where agy's sandbox cannot run). Auto approves file edits inside the workspace and runs commands in the sandbox, with a reviewer agent for commands that would leave it. So read mode can run commands to investigate, but nothing stops an edit inside the workspace except the prompt instruction.
-- Auto also reaches beyond the workspace: it reads files outside it without asking, so a read-mode run can see files you did not point it at (keep passing `--add-dir` for files agy must read). It can also edit files in other version-controlled repositories and create or append to files anywhere.
+- agy's default Agent Mode is **Auto**, for headless runs too (Default where Auto is unavailable, for example when agy's sandbox cannot run; with `--mode auto`, agy then prints a fallback warning with the reason, which the wrapper shows on stderr). Auto approves file edits inside the workspace and runs commands in the sandbox, with a reviewer agent for commands that would leave it. So read mode can run commands to investigate, but nothing stops an edit inside the workspace except the prompt instruction.
+- Auto also reaches beyond the workspace: it reads files outside it without asking, so a read-mode run can see files you did not point it at (keep passing `--add-dir` for files agy must read). Without asking, it can also edit files in other version-controlled repositories and create, append to, or insert into files anywhere (hidden paths, `.git` and hook metadata, protected config files, and system folders still ask).
 - Only `toolPermission: strict` makes agy ask before every edit, even under Auto; headless runs then deny edits, and most commands, as `denied actions`. With the user's `agentMode` set to Default (`""`), `request-review` also blocks edits. With `always-proceed`, nothing does.
 - Check the footer's `permission=` value; `--check` prints `toolPermission` and the effective `agentMode`.
 - If agy needed a permission headless mode cannot grant, it stops: the response may be empty and the footer lists `denied actions`. Report that instead of treating the run as an answer.
@@ -93,7 +93,7 @@ Exit codes:
 | --- | --- | --- |
 | 0 | OK | Use the answer. |
 | 4 | Partial: `--timeout` was given and expired | The answer is incomplete. Say so; retry with a larger `--timeout`, a narrower prompt, or `--conversation <id>` to continue. |
-| 3 | agy runtime error: quota, model failure, any non-SUCCESS status (e.g. cancelled, `finished_reason: interrupted` or `error`), or `--json-schema` requested but no structured output | Report the error line. Retryable errors may be retried once; quota errors should not (agy already retries rate limits). |
+| 3 | agy runtime error: quota, model failure, any non-SUCCESS status (e.g. cancelled, `finished_reason: interrupted` or `error`), or `--json-schema` requested but no structured output | Report the error line. Retryable errors may be retried once; quota errors should not (they are not transient; agy already retries rate limits itself). |
 | 2 | Usage error (wrapper, or passed through from agy) | Fix the command line. |
 | 1 | agy rejected its arguments, including an unknown `--conversation` id (`conversation "<id>" not found`) | Read the message and fix the options. For an unknown conversation, rerun as a new conversation with a self-contained prompt. |
 | 126 | agy could not be started | On Windows `.cmd`/`.bat` shims are unsupported; point `AGY_BIN` at `agy.exe`. |

@@ -367,6 +367,26 @@ describe("agy-task", { skip: process.platform === "win32" && "fake agy uses a PO
     assert.equal(result.status, 1);
     assert.match(result.stdout, /^\[agy\] error: conversation ".*" not found \(status=ERROR\)$/m);
     assert.doesNotMatch(result.stdout, /continue with/);
+    // Still recognized if agy leaves num_turns out.
+    const { num_turns, ...withoutTurns } = JSON.parse(stdout);
+    const again = run(["--conversation", id, "hi"], {
+      env: { FAKE_AGY_STDOUT: JSON.stringify(withoutTurns), FAKE_AGY_EXIT: "1" }
+    });
+    assert.equal(again.status, 1);
+    assert.doesNotMatch(again.stdout, /continue with/);
+  });
+
+  test("other errors on a --conversation follow-up still suggest continuing it", () => {
+    const { run } = setup();
+    const stdout = JSON.stringify({
+      conversation_id: "conv-q", status: "ERROR", response: "", error: "Individual quota reached",
+      duration_seconds: 0, num_turns: 0, usage: {}
+    });
+    const result = run(["--conversation", "conv-q", "hi"], {
+      env: { FAKE_AGY_STDOUT: stdout, FAKE_AGY_EXIT: "3", FAKE_AGY_STDERR: "error: Individual quota reached\n" }
+    });
+    assert.equal(result.status, 3);
+    assert.match(result.stdout, /continue with: --conversation conv-q/);
   });
 
   test("any status other than SUCCESS is an error, even with exit 0", () => {

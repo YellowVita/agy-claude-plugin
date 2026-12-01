@@ -119,7 +119,7 @@ node plugins/agy/scripts/agy-task.mjs --check
 | --- | --- |
 | `--mode read\|write\|auto` | Permission mode (default `read`). |
 | `--no-sandbox` | Disable the agy sandbox (on by default). |
-| `--conversation <id>` | Continue an earlier agy conversation. |
+| `--conversation <id>` | Continue an earlier agy conversation. Before agy 1.5.20 an unknown id silently started a new conversation (exit 0), so a follow-up could lose its context without an error. |
 | `--model <m>` | Model to use. |
 | `--effort low\|medium\|high\|xhigh\|max` | Reasoning effort (agy validates; availability depends on the model). |
 | `--agent <name>` | agy agent to use. |

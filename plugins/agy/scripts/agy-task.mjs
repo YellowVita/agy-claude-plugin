@@ -315,7 +315,7 @@ function renderResult({ opts, payload, code, signal, stderrLines }) {
   if (timedOut) lines.push("[agy] timed out: response is partial");
   if (errorMessage) lines.push(`[agy] error: ${errorMessage}`);
   // agy 1.5.20+ rejects an unknown --conversation id; do not suggest continuing it.
-  const unknownConversation = errorMessage && opts.conversation && payload.num_turns === 0 &&
+  const unknownConversation = errorMessage && opts.conversation && code === 1 &&
     /conversation .* not found/i.test(errorMessage);
   if (conversation && !unknownConversation) lines.push(`[agy] continue with: --conversation ${conversation}`);
   return { text: `${lines.join("\n")}\n`, exitCode: errorMessage ? 3 : timedOut ? 4 : 0 };

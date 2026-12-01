@@ -4,10 +4,10 @@
 
 Checked against real agy 1.5.21 runs (read mode, `--json-schema`, `--timeout` expiry, unknown `--conversation` id).
 
-- An unknown `--conversation` id no longer gets a `continue with: --conversation <that id>` footer line. Since agy 1.5.20, headless runs reject such an id with `conversation "<id>" not found` and exit 1 (the wrapper's exit 1), instead of silently starting a new conversation with exit 0. The skill and README now explain that exit 1 can mean an unknown conversation, and that on older agy a follow-up could lose its context without an error.
+- An unknown `--conversation` id no longer gets a `continue with: --conversation <that id>` footer line. Since agy 1.5.20, headless runs reject such an id with `conversation "<id>" not found` and exit 1 (the wrapper's exit 1), instead of silently starting a new conversation with exit 0. The skill and README now explain that exit 1 can mean an unknown conversation, and the README notes that on older agy a follow-up could lose its context without an error.
 - Recommend agy 1.5.21 or newer. Besides the conversation fix, agy 1.5.19 stops sessions stalling indefinitely while background tasks or subagents run, which matters because the wrapper has no timeout by default. Security fixes: permission rules now apply to `file:///` paths (1.5.18), and "Always allow" rules an admin removed no longer come back mid-turn (1.5.19). agy 1.5.21 no longer signs you out on a proxy `407` or captive portal, and `GEMINI_API_KEY` sessions no longer keep retrying responses blocked by safety policy.
 - Document that read mode does not run in Auto where agy's terminal sandbox cannot run (for example Linux with AppArmor restricting unprivileged user namespaces). With `--mode auto`, agy's fallback warning gives the reason since agy 1.5.19.
-- Trim agy version history and internals from the skill, `/agy:review`, and `/agy:setup`, keeping only the current behavior and what Claude should do about it. The skill now states that it describes agy 1.5.21 or newer; the history stays in this changelog and the README.
+- Trim agy version history and internals from the skill, `/agy:review`, and `/agy:setup`, keeping only the current behavior and what Claude should do about it. The skill now states that it describes agy 1.5.21 or newer; the history stays in this changelog and the README. If `--check` shows an older agy, Claude tells the user behavior may differ and suggests updating.
 
 ## 0.5.4
 

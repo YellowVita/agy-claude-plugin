@@ -58,7 +58,7 @@ Relative `--add-dir`, `--json-schema`, and `--prompt-file` paths resolve against
 
 agy's own settings (`toolPermission` and `agentMode` in `~/.gemini/antigravity-cli/settings.json`) decide what is actually allowed. Read mode does not pick an Agent Mode: it uses agy's default, prepends a "do not create, modify, or delete files" instruction, and keeps the sandbox on.
 
-- Since agy 1.5.7 the default Agent Mode is **Auto**, for headless runs too (Default where Auto is unavailable). Auto approves file edits inside the workspace and runs commands in the sandbox, with a reviewer agent for commands that would leave it. So read mode can run commands to investigate, but nothing stops an edit inside the workspace except the prompt instruction.
+- Since agy 1.5.7 the default Agent Mode is **Auto**, for headless runs too (Default where Auto is unavailable). Auto needs agy's terminal sandbox, so where the sandbox cannot run (for example Linux with AppArmor restricting unprivileged user namespaces) read mode does not run in Auto. With `--mode auto`, agy then falls back with a warning that the wrapper shows on stderr; since agy 1.5.19 it gives the reason. Auto approves file edits inside the workspace and runs commands in the sandbox, with a reviewer agent for commands that would leave it. So read mode can run commands to investigate, but nothing stops an edit inside the workspace except the prompt instruction.
 - Auto also reaches beyond the workspace. Since agy 1.5.14 it reads files outside the workspace without asking, so a read-mode run can see files you did not point it at. Keep passing `--add-dir` for files agy must read. Since agy 1.5.16 it also creates or edits files outside the workspace without asking when they are inside a version-controlled repository (Git, Jujutsu, Mercurial), or, anywhere, when the change only adds content (a new file, appending, inserting). Overwriting lines outside a repository, hidden paths, `.git` and hook metadata, protected config files such as `mcp_config.json`, and system and startup folders still ask, and the user's `ask`/`deny` rules and organization policies still apply.
 - Only `toolPermission: strict` makes agy ask before every edit, even under Auto; headless runs then deny edits, and most commands, as `denied actions`. With the user's `agentMode` set to Default (`""`), `request-review` also blocks edits. With `always-proceed`, nothing does.
 - Check the footer's `permission=` value; `--check` prints `toolPermission` and the effective `agentMode`.
@@ -93,14 +93,14 @@ Exit codes:
 | 4 | Partial: `--timeout` was given and expired (agy's `finished_reason: print_timeout`; agy 1.5 exits 3 for this, the wrapper still reports 4) | The answer is incomplete. Say so; retry with a larger `--timeout`, a narrower prompt, or `--conversation <id>` to continue. |
 | 3 | agy runtime error: quota, model failure, any non-SUCCESS status (e.g. cancelled, `finished_reason: interrupted` or `error`), or `--json-schema` requested but no structured output | Report the error line. Retryable errors may be retried once; quota errors should not (since agy 1.5.10, spend-cap, prepaid-balance and weekly quota errors end the turn at once, while rate limits are already retried inside agy). |
 | 2 | Usage error (wrapper, or passed through from agy) | Fix the command line. |
-| 1 | agy rejected its arguments | Read the message and fix the options. |
+| 1 | agy rejected its arguments, including an unknown `--conversation` id (`conversation "<id>" not found`, agy 1.5.20+; the footer then has no `continue with` line) | Read the message and fix the options. For an unknown conversation, rerun as a new conversation with a self-contained prompt. |
 | 126 | agy could not be started | On Windows `.cmd`/`.bat` shims are unsupported; point `AGY_BIN` at `agy.exe`. |
 | 127 | agy not found | Run `--check`; suggest the user install and sign in to agy (run `agy` once in an interactive terminal). |
 | 129/130/143 | Wrapper was stopped by a signal (e.g. TaskStop) | Nothing to retry unless the user wants it. |
 
 `--check` exits 0 when ready and 1 otherwise, including agy missing or older than 1.4.0.
 
-For follow-up questions about the same work, pass `--conversation <id>` from the footer so agy keeps its context.
+For follow-up questions about the same work, pass `--conversation <id>` from the footer so agy keeps its context. Before agy 1.5.20 an unknown id silently started a new conversation (exit 0), so on older agy a follow-up may have lost its context without any error.
 
 ## Verify before presenting
 

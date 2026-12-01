@@ -314,7 +314,10 @@ function renderResult({ opts, payload, code, signal, stderrLines }) {
   if (denied.length) lines.push(`[agy] denied actions: ${denied.map(describeAction).join(", ")}`);
   if (timedOut) lines.push("[agy] timed out: response is partial");
   if (errorMessage) lines.push(`[agy] error: ${errorMessage}`);
-  if (conversation) lines.push(`[agy] continue with: --conversation ${conversation}`);
+  // agy 1.5.20+ rejects an unknown --conversation id; do not suggest continuing it.
+  const unknownConversation = errorMessage && opts.conversation && payload.num_turns === 0 &&
+    /conversation .* not found/i.test(errorMessage);
+  if (conversation && !unknownConversation) lines.push(`[agy] continue with: --conversation ${conversation}`);
   return { text: `${lines.join("\n")}\n`, exitCode: errorMessage ? 3 : timedOut ? 4 : 0 };
 }
 

@@ -7,7 +7,7 @@ It is a model-invocable **skill** plus one thin wrapper script. Claude decides o
 ## Requirements
 
 - Node.js 18.18 or newer
-- `agy` 1.4.0 or newer on `PATH` (1.5.17 or newer recommended)
+- `agy` 1.4.0 or newer on `PATH` (1.5.21 or newer recommended)
 - Antigravity authentication configured for the selected account or environment
 
 To authenticate, run `agy` in a terminal with an interactive TTY:
@@ -93,7 +93,7 @@ The agy sandbox is on by default. Since agy 1.5.10 sandboxed commands cannot rea
 
 ### Permissions
 
-agy's own settings decide what it may do, not the wrapper's mode. Read mode does not choose an Agent Mode, so it runs in agy's default: since agy 1.5.7 that is **Auto** (Default where Auto is unavailable). Auto runs commands in the sandbox, checks commands that would leave it with a reviewer agent, and approves file edits inside the workspace, so a read-mode run can investigate freely but can also edit files. Auto also reaches outside the workspace: since agy 1.5.14 it reads files there without asking, and since agy 1.5.16 it creates or edits files there without asking when they are in a version-controlled repository (Git, Jujutsu, Mercurial) or, anywhere, when the change only adds content such as a new file. Overwriting lines outside a repository, hidden paths, `.git` and hook metadata, protected config files, and system and startup folders still ask, and your `ask`/`deny` rules and organization policies still apply. Only `toolPermission: strict` (in `~/.gemini/antigravity-cli/settings.json`, or agy's `/permissions` / `/config`) makes agy ask before every edit even under Auto; headless runs then deny edits and most commands. If you set agy's Agent Mode to Default, `request-review` also blocks edits; with `always-proceed`, nothing does. If `toolPermission` is not set, agy uses `request-review`, and the footer shows that. The footer shows `permission=<value>` after each run and `/agy:setup` (`--check`) prints `toolPermission` and `agentMode`, so you can see what is in effect. Claude is told to check this and to report unexpected `git status` changes after a read-mode run, in the workspace, in any `--add-dir` directory that is a repository, and in any other repository the task involved. agy's output does not list changed files, so edits elsewhere can go unnoticed; set `toolPermission: strict` if that matters.
+agy's own settings decide what it may do, not the wrapper's mode. Read mode does not choose an Agent Mode, so it runs in agy's default: since agy 1.5.7 that is **Auto** (Default where Auto is unavailable, for example when the terminal sandbox cannot run; with `--mode auto`, agy then prints a fallback warning, with the reason since agy 1.5.19). Auto runs commands in the sandbox, checks commands that would leave it with a reviewer agent, and approves file edits inside the workspace, so a read-mode run can investigate freely but can also edit files. Auto also reaches outside the workspace: since agy 1.5.14 it reads files there without asking, and since agy 1.5.16 it creates or edits files there without asking when they are in a version-controlled repository (Git, Jujutsu, Mercurial) or, anywhere, when the change only adds content such as a new file. Overwriting lines outside a repository, hidden paths, `.git` and hook metadata, protected config files, and system and startup folders still ask, and your `ask`/`deny` rules and organization policies still apply. Only `toolPermission: strict` (in `~/.gemini/antigravity-cli/settings.json`, or agy's `/permissions` / `/config`) makes agy ask before every edit even under Auto; headless runs then deny edits and most commands. If you set agy's Agent Mode to Default, `request-review` also blocks edits; with `always-proceed`, nothing does. If `toolPermission` is not set, agy uses `request-review`, and the footer shows that. The footer shows `permission=<value>` after each run and `/agy:setup` (`--check`) prints `toolPermission` and `agentMode`, so you can see what is in effect. Claude is told to check this and to report unexpected `git status` changes after a read-mode run, in the workspace, in any `--add-dir` directory that is a repository, and in any other repository the task involved. agy's output does not list changed files, so edits elsewhere can go unnoticed; set `toolPermission: strict` if that matters.
 
 ## Commands
 
@@ -119,7 +119,7 @@ node plugins/agy/scripts/agy-task.mjs --check
 | --- | --- |
 | `--mode read\|write\|auto` | Permission mode (default `read`). |
 | `--no-sandbox` | Disable the agy sandbox (on by default). |
-| `--conversation <id>` | Continue an earlier agy conversation. |
+| `--conversation <id>` | Continue an earlier agy conversation. Before agy 1.5.20 an unknown id silently started a new conversation (exit 0), so a follow-up could lose its context without an error. |
 | `--model <m>` | Model to use. |
 | `--effort low\|medium\|high\|xhigh\|max` | Reasoning effort (agy validates; availability depends on the model). |
 | `--agent <name>` | agy agent to use. |
@@ -155,7 +155,7 @@ Exit codes:
 | 4 | Partial output (only when `--timeout` was given and expired) |
 | 3 | agy runtime error (quota, model failure, any non-SUCCESS status such as cancelled, or `--json-schema` requested but no structured output returned) |
 | 2 | Usage error (wrapper, or passed through from agy) |
-| 1 | agy rejected its arguments |
+| 1 | agy rejected its arguments, including an unknown `--conversation` id (agy 1.5.20+) |
 | 126 | agy could not be started (on Windows `.cmd`/`.bat` shims are unsupported; point `AGY_BIN` at `agy.exe`) |
 | 127 | agy not found |
 | 129/130/143 | Wrapper was stopped by a signal (for example TaskStop) |

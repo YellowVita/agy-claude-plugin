@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.6
+
+Checked against real agy 1.5.26 runs (`--check`, read mode with `--json-schema`, `--timeout` expiry). No wrapper changes were needed.
+
+- Recommend agy 1.5.26 or newer.
+  - agy 1.5.24 fixes `default`, `accept-edits`, and `auto` modes bypassing built-in protections on sensitive paths such as `.env`, `.git`, and `~/.gemini`, user Ask rules, and `force_ask` hooks during file reads and writes. Read mode runs in Auto by default, so it was affected.
+  - agy 1.5.24 also stops `-p` runs from resuming unrelated interrupted conversations in the background.
+  - agy 1.5.22 stops `-p` JSON output from replacing a run error such as `--print-timeout` with an earlier error from the conversation.
+  - agy 1.5.25 stops retrying 5-hour usage limit errors as if they were transient.
+  - agy 1.5.23 stops approvals of Ask-rule or `force_ask` prompts from being saved as lasting allow rules.
+
 ## 0.5.5
 
 Checked against real agy 1.5.21 runs (read mode, `--json-schema`, `--timeout` expiry, unknown `--conversation` id).

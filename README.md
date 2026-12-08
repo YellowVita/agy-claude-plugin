@@ -7,7 +7,7 @@ It is a model-invocable **skill** plus one thin wrapper script. Claude decides o
 ## Requirements
 
 - Node.js 18.18 or newer
-- `agy` 1.4.0 or newer on `PATH` (1.5.21 or newer recommended)
+- `agy` 1.4.0 or newer on `PATH` (1.5.26 or newer recommended)
 - Antigravity authentication configured for the selected account or environment
 
 To authenticate, run `agy` in a terminal with an interactive TTY:

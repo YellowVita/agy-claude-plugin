@@ -8,7 +8,7 @@ allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/agy-task.mjs" *)
 
 `agy` is Google's Antigravity CLI. This skill runs it headlessly through one wrapper script. Treat agy as a capable colleague who has not seen this conversation: hand it a self-contained job and verify what comes back.
 
-This describes agy 1.5.21 or newer, the recommended version; `--check` shows the installed one. If it shows an older agy, tell the user some behavior here may differ and suggest updating with `agy update`.
+This describes agy 1.5.26 or newer, the recommended version; `--check` shows the installed one. If it shows an older agy, tell the user some behavior here may differ and suggest updating with `agy update`.
 
 ## Calling the wrapper
 
